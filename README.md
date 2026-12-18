@@ -1,4 +1,4 @@
-This project is a fork of [Kobalt by Nico Verbruggen](https://github.com/nicoverbruggen/kobalt).
+> This project is a fork of [Kobalt by Nico Verbruggen](https://github.com/nicoverbruggen/kobalt).
 
 ## FAQ
 
