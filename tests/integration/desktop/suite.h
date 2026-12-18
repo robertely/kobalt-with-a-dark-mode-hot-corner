@@ -253,6 +253,8 @@ private slots:
     void settingsFeatureLists();
     void lightDarkModeShortcut_data();
     void lightDarkModeShortcut();
+    void darkModeCorner_data();
+    void darkModeCorner();
     void settingsDisableWarmthSwipes_data();
     void settingsDisableWarmthSwipes();
     void lightGestureFeedbackPersistence();

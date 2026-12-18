@@ -251,6 +251,11 @@ QRect ReadingPage::bookmarkCorner() const
     return QRect(width() - w, 0, w, h);
 }
 
+QRect ReadingPage::darkModeCorner() const
+{
+    return QRect(QPoint(0, 0), bookmarkCorner().size());
+}
+
 int ReadingPage::topHeight() const
 {
     return (showHeader() ? metrics::reading::stripHeight(chrome.headerSize, chrome.stripPadding)

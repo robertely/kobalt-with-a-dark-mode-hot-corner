@@ -438,6 +438,70 @@ void DesktopTests::lightDarkModeShortcut()
     }
 }
 
+void DesktopTests::darkModeCorner_data()
+{
+    QTest::addColumn<bool>("swipesOnly");
+    QTest::newRow("default") << false;
+    QTest::newRow("swipes-only") << true;
+}
+
+// Both corners work with either navigation setting. Links and the open menu take priority.
+void DesktopTests::darkModeCorner()
+{
+    QFETCH(bool, swipesOnly);
+    Fixture fixture;
+    QVERIFY(fixture.prepared);
+    auto preferences = storage::readJson(fixture.paths.preferences());
+    if (swipesOnly)
+        preferences["page_navigation"] = "swipes_only";
+    preferences["zen_mode"] = true; // Leaves paper exposed beside the open menu.
+    preferences["page_margins"] =
+            QJsonObject{ { "margin_pixels", 24 }, { "top_margin_pixels", 0 } };
+    preferences["last_text_layout"] = QJsonObject{ { "font_pixels", 36 } };
+    QVERIFY(storage::writeJson(fixture.paths.preferences(), preferences));
+    QVERIFY(writeBook(fixture.directory.path(), "corners.epub", test::linkBook()));
+    const auto path = fixture.directory.filePath("corners.epub");
+    QSignalSpy opened(&fixture.window, &desktop::Window::bookOpened);
+    fixture.window.openBook(path);
+    QTRY_COMPARE(opened.count(), 1);
+    QTRY_VERIFY(!fixture.state().value("busy").toBool());
+    auto *page = static_cast<ReadingPage *>(fixture.widget("readingPage"));
+    auto *reader = fixture.window.readerWindow();
+    QVERIFY(page && reader);
+    QCOMPARE(page->darkModeCorner(), QRect(QPoint(0, 0), page->bookmarkCorner().size()));
+    const auto position = fixture.state().value("position");
+    const QPoint left(ui::px(8), ui::px(8));
+    const QPoint right(page->width() - 1 - left.x(), left.y());
+    QVERIFY(fixture.click(page, right));
+    QTRY_VERIFY(page->bookmarked);
+    QVERIFY(!ui::WidgetTheme::locallyDark(reader));
+
+    const auto note = fixture.linkPoint(path, "short note");
+    QVERIFY(page->darkModeCorner().contains(note));
+    QVERIFY(fixture.click(page, note));
+    QTRY_VERIFY(fixture.visible("linkPanel"));
+    QVERIFY(fixture.press("linkClose"));
+    QTRY_VERIFY(!fixture.visible("linkPanel"));
+
+    QVERIFY(fixture.press("readingPage"));
+    QTRY_VERIFY(fixture.visible("readingMenuControlsTop"));
+    QVERIFY(fixture.click(page, left));
+    QTRY_VERIFY(!fixture.visible("readingMenuControlsTop"));
+    QVERIFY(!fixture.state().value("dark_mode").toBool());
+
+    for (bool dark : { true, false }) {
+        QVERIFY(fixture.click(page, left));
+        QTRY_COMPARE(fixture.state().value("dark_mode").toBool(), dark);
+        QTRY_COMPARE(ui::WidgetTheme::locallyDark(reader), dark);
+        QTRY_COMPARE(storage::readJson(fixture.paths.preferences()).value("dark_mode"),
+                     QJsonValue(dark));
+        QTRY_VERIFY(!fixture.state().value("busy").toBool());
+        QCOMPARE(fixture.state().value("position"), position);
+        QVERIFY(page->bookmarked);
+        QVERIFY(!fixture.visible("readingMenuControlsTop"));
+    }
+}
+
 // Checks that the saved choice blocks only warmth swipes on hosts with and without a schedule.
 void DesktopTests::settingsDisableWarmthSwipes_data()
 {

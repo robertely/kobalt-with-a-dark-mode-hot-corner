@@ -131,6 +131,7 @@ public:
     bool bookmarked = false;
     QRect ribbonRect() const;
     QRect bookmarkCorner() const;
+    QRect darkModeCorner() const;
     std::function<void(QPoint)> held;
     // An image hold takes precedence over text selection, including annotation mode.
     std::function<bool(QPoint)> imageHeld;
